@@ -7,8 +7,40 @@ cuiIOとは一言でいえばテキストベースのユーザー入出力をサ
 expressdもまた一言でいうとGUI(Webサイト上)での直感的な操作をサポートし、様々なプログラムと直接連携を取らせたり出来る、とても分かりやすいプログラムです。
 テキストベースで立ち上げを行うと、自動的にサイトが利用可能になるため、そのサイトにアクセスする方法を確認し、あとはそのリンクでアクセスすると、デスクトップ画面のようなサイトが表示されます(予定)。様々なアプリがアイコンとして表示され、さらにファイルマネージャー([dataIO](https://github.com/azkazunami36/various-programs/wiki/dataIO))によるフォルダやファイルの管理、ウィンドウプロセスによるマルチタスクとドラッグドロップによる関数アプリケーションの連携、対応している場合は書類の起動や保存、生産や管理などをすることが可能です。
 
-## 使い方
+# 使い方
 ダウンロードが終わったら、まずは`npm i`を実行してください。実行に必要なプログラムを外部から入手します。その次に`npm run com`を実行してください。実行に必要なプログラムを生成します。この作業は1度きりです。２度目は必要なく、再ダウンロードしない限りこのコマンドは利用しないでも大丈夫です。  
 準備は整いました。`node main` でプログラムを開始、`http://localhost`にアクセスすると、[expressd](https://github.com/azkazunami36/various-programs/wiki/expressd)プログラムが利用できます。
 使い方が分からない。思ったように動かないという場合、どんな方でもお気軽にIssuesへ。  
 日本語でなくても構いません。Google 翻訳で読ませていただきます。
+
+# 開発者向け
+僕のコードを編集するうえで気を付けてほしいことを書いておきます。
+## クラスの使い方
+殆どの場合`await Class.initer()`という構文が目立つと思いますが、これはdataIOの影響です。クラスの初期化をするとき、殆どの場合非同期処理としてfsパッケージが介入しています。そのため、Promise処理をさせるためにiniterという静的な関数を用意しています。dataIOを使ったクラスを作る場合、以下のようにしてください。
+```ts
+import EventEmitter from "events"
+// イベント
+interface yourClassEvents {
+    ready: [void]
+}
+// クラスにイベントを定義
+declare interface yourClass {
+    on<K extends keyof yourClassEvents>(s: K, listener: (...args: yourClassEvents[K]) => any): this
+    emit<K extends keyof yourClassEvents>(eventName: K, ...args: yourClassEvents[K]): boolean
+}
+class yourClass extends EventEmitter {
+    constructor() {
+        (async () => {
+            // 処理
+            this.emit("ready", undefined) // 準備完了
+        })()
+        super() // EventEmitterのため
+    }
+    static async initer() {
+        const yclass = new yourClass()
+        await new Promise<void>(resolve => yclass.on("ready", () => resolve())) // 処理が終わるまでawait待機
+        return yclass // クラスを返す
+    }
+}
+```
+その後は必要な場面(cuiIO、expressdに機能追加する際)に`await yourClass.initer()`と入力することで初期化をスムーズに行うことが出来ます。
