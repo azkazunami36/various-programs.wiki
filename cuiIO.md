@@ -19,3 +19,29 @@ cuiIOとは、テキストベース(CUI)によって構成されている、簡�
 ## 開発者に向けて
 ### 書き方や改善する際の注意点
 cuiIOはts-libraryにあるプログラムたちとユーザーとの架け橋でしかありませんので、cuiIOに独自のプログラムを追加しないでください。基本的にcuiIOは関数の利用やクラスの利用に必要なデータを受け取り、処理をして結果を返すことを目的としているため、処理内容はts-library内にファイルを生成して書き込むようにしましょう。さらに、cuiIOは基本シングルタスクを推奨しており、マルチタスクにする場合は、進行状況や操作を中止するなどの選択肢を設ける必要があり、さらにそのマルチタスクする関数やクラスはshareDataを利用してください。不適切なマルチタスクはシャットダウン時のフリーズにつながりますので、適切なasync/awaitやPromiseをご利用ください。 
+
+### appGeneratorの使い方
+新しいcuiIO、「CUI IO 2」ではappGeneratorを利用したcuiIO上のアプリの作成を行えるようになりました。
+構文としては次の方法があります。一括で紹介します。
+```ts
+const appJson = (new appBuilder.appGenerator()
+  .setId("name") // 予定ではこのIDが必要となりますが、現在は企画されていません。代わりに、Selectionの名前として決定される可能性もあります。
+  .setFunctionOption(o => o // この関数を利用すると、選択肢の追加関数、情報収集要素の追加関数、実行関数の実装が行えるようになります。
+    .setSelectionOption(o => o // Selectionです。名前と「setFunctionOption」を入力できます。この`setFunctionOption`は上記の通りの動作が出来るため、階層を重ねることが出来ると考えることが出来ます。
+      .setName("名前") // Selectionの名前を決定します。必須です。
+      .setFunctionOption(o => o) // 上記の通り、選択肢の追加関数、情報収集要素の追加関数、実行関数の実装が行えるようになります。
+    )
+    .setGetDataOption(o => o // 文字列型、数字型、真偽型、ファイルパス型の４つのデータをユーザーにリクエストする関数です。名前を付けることが必要です。
+      .setName("名前") // 必須
+      .setType("string") // 必須。選択肢は`"string" | "number" | "boolean" | "path"`がある。
+      .setRequired(true) // 特定のSelectionで使用する変数で、かつ絶対に必要な場合にSelectionの名前を入力します。
+    )
+    .setGetFixedDataOption(o => o // 文字列の配列から１つまたは複数、ユーザーに選択させます。
+      .setName("名前") // 必須
+      .setList([]) // 必須。空にすると操作が中断される恐れがあります。
+      .setMultiple(true) // 複数選択可能かどうかを決定します。
+      .setRequired(true) // 特定のSelectionで使用する変数で、かつ絶対に必要な場合にSelectionの名前を入力します。
+    )
+  )
+)
+```
